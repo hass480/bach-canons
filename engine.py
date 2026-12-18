@@ -1,3 +1,6 @@
+import math
+
+
 class Value:
     def __init__(self, data, _children=(), _op=""):
         self.data = data
@@ -46,6 +49,27 @@ class Value:
         out._backward = _backward
         return out
 
+    def __pow__(self, other):
+        assert isinstance(other, (int, float)), "only number powers"
+        out = Value(self.data**other, (self,), f"**{other}")
+
+        def _backward():
+            self.grad += (other * self.data ** (other - 1)) * out.grad
+
+        out._backward = _backward
+        return out
+
+    def tanh(self):
+        x = self.data
+        t = (math.exp(2 * x) - 1) / (math.exp(2 * x) + 1)
+        out = Value(t, (self,), "tanh")
+
+        def _backward():
+            self.grad += (1 - t**2) * out.grad
+
+        out._backward = _backward
+        return out
+
     def relu(self):
         out = Value(max(0, self.data), (self,), "ReLU")
 
@@ -71,10 +95,3 @@ class Value:
         self.grad = 1
         for node in reversed(topo):
             node._backward()
-
-
-if __name__ == "__main__":
-    x = Value(3)
-    y = 2 * x - 1 + x
-    y.backward()
-    print(y, x)
